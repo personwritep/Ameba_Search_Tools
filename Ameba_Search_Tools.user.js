@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        Ameba Search Tools
 // @namespace        http://tampermonkey.net/
-// @version        0.9
+// @version        1.0
 // @description        アメーバ検索の環境ツール＋厳密な記事検索
 // @author        Ameba Blog User
 // @match        https://ameblo.jp/*
@@ -19,316 +19,312 @@
 if(location.hostname=='search.ameba.jp'){
 
 
-    let target=document.querySelector('head title');
-    let monitor=new MutationObserver(page_select);
-    monitor.observe(target, { childList: true });
+    setTimeout(()=>{
+        if(document.querySelector('.YtZu3q_root')){ // 検索ページャーのある画面でのみ動作
+            page_select(); }
+    }, 200);
 
-    page_select();
 
     function page_select(){
-        if(document.querySelector('.PcResultPagination')){ // 検索ページャーのある画面でのみ動作
-
-            let now;
-            let now_u;
-            let now_s;
-            let q;
-            let now_s_q;
-            let now_s_pre;
-            let now_s_next;
-            let pre_url;
-            let next_url;
+        let now;
+        let now_u;
+        let now_s;
+        let q;
+        let now_s_q;
+        let now_s_pre;
+        let now_s_next;
+        let pre_url;
+        let next_url;
 
 
 
-            list_listen();
+        list_listen();
 
-            function list_listen(){ // 記事リストのクリック操作の変更
-                let items=get_items();
-                for(let k=0; k<items.length; k++){
-                    items[k].addEventListener('click', function(event){
-                        event.preventDefault();
-                        event.stopImmediatePropagation();
-                        let pass=items[k].querySelector('a').getAttribute('href');
-                        window.open(pass, "_blank");
-                    }, false); }}
-
-
-
-            function get_pre_url(){
-                now=location.href;
-                now_u=now.split('?')[0];
-                now_s=now.split('?')[1];
-
-                if(now_s){
-                    now_s=now_s.replace('&sbs=0', '');
-                    q=now_s.split('&');
-                    for(let k=0; k<q.length; k++){
-                        if(q[k].indexOf('p=')!=-1){
-                            now_s_q=q[k]; }}
-
-                    let now_page;
-                    if(now_s_q){
-                        now_page=now_s_q.substr(2);
-
-                        if(now_page/1==1){
-                            now_s_pre='p=1'; }
-                        else{
-                            now_s_pre='p='+ (now_page/1 -1); }
-                        if(now_s_pre){
-                            for(let k=0; k<q.length; k++){
-                                if(q[k].indexOf('p=')!=-1){
-                                    q[k]=now_s_pre; }}
-                            pre_url=now_u +'?'+ q.join('&'); }}
-                    else{
-                        pre_url=now +'&p=1'; }}
-                else{
-                    pre_url=now +'?p=1'; }
-
-            } // get_pre_url()
-
-
-            function get_next_url(){
-                now=location.href;
-                now_u=now.split('?')[0];
-                now_s=now.split('?')[1];
-
-                if(now_s){
-                    now_s=now_s.replace('&sbs=0', '');
-                    q=now_s.split('&');
-                    for(let k=0; k<q.length; k++){
-                        if(q[k].indexOf('p=')!=-1){
-                            now_s_q=q[k]; }}
-
-                    let now_page;
-                    if(now_s_q){
-                        now_page=now_s_q.substr(2);
-
-                        if(now_page/1==100){
-                            now_s_next='p=100'; }
-                        else{
-                            now_s_next='p='+ (now_page/1 +1); }
-                        if(now_s_next){
-                            for(let k=0; k<q.length; k++){
-                                if(q[k].indexOf('p=')!=-1){
-                                    q[k]=now_s_next; }}
-                            next_url=now_u +'?'+ q.join('&'); }}
-                    else{
-                        next_url=now +'&p=1'; }}
-                else{
-                    next_url=now +'?p=1'; }
-
-            } // get_next_url()
-
-
-
-            document.addEventListener("keydown", check_arrow);
-            function check_arrow(event){
-                if(event.keyCode==37){ //「⇦」
-                    if(is_able()){
-                        event.preventDefault();
-                        go_pre(); }}
-                if(event.keyCode==39){ //「⇨」
-                    if(is_able()){
-                        event.preventDefault();
-                        go_next(); }}
-                if(event.keyCode==38){ //「⇧」
-                    if(is_able()){
-                        event.preventDefault();
-                        select_up(); }}
-                if(event.keyCode==40){ //「⇩」
+        function list_listen(){ // 記事リストのクリック操作の変更
+            let items=get_items();
+            for(let k=0; k<items.length; k++){
+                items[k].addEventListener('click', function(event){
                     event.preventDefault();
-                    to_able();
-                    select_down(); }
-
-                if(event.keyCode==13){ //「Enter」
-                    if(is_able()){
-                        event.preventDefault();
-                        select_open(event); }}
-
-                if(event.keyCode==32){ //「Space」
-                    if(is_able()){
-                        event.preventDefault();
-                        severe_search(); }}
-
-                if(event.keyCode==27){ //「ESC」
-                    if(is_able()){
-                        clear_select(); }}}
+                    event.stopImmediatePropagation();
+                    let pass=items[k].querySelector('a').getAttribute('href');
+                    window.open(pass, "_blank");
+                }, false); }}
 
 
-            function go_pre(){
-                if(go_check(0)){
-                    get_pre_url();
-                    if(pre_url){
-                        location.href=pre_url; }}}
 
+        function get_pre_url(){
+            now=location.href;
+            now_u=now.split('?')[0];
+            now_s=now.split('?')[1];
 
-            function go_next(){
-                if(go_check(1)){
-                    get_next_url();
-                    if(next_url){
-                        location.href=next_url; }}}
+            if(now_s){
+                now_s=now_s.replace('&sbs=0', '');
+                q=now_s.split('&');
+                for(let k=0; k<q.length; k++){
+                    if(q[k].indexOf('p=')!=-1){
+                        now_s_q=q[k]; }}
 
+                let now_page;
+                if(now_s_q){
+                    now_page=now_s_q.substr(2);
 
-            function go_check(n){
-                if(n==0){
-                    let edge=document.querySelector('.PcResultPagination_MoreLink .s-triangle-left');
-                    if(edge){
-                        return true; }
+                    if(now_page/1==1){
+                        now_s_pre='p=1'; }
                     else{
-                        return false; }}
-                if(n==1){
-                    let edge=document.querySelector('.PcResultPagination_MoreLink .s-triangle-right');
-                    if(edge){
-                        return true; }
-                    else{
-                        return false; }}}
-
-
-            let order=-1;
-
-            function select_up(){
-                let items=get_items();
-                if(order>0){
-                    for(let k=0; k<items.length; k++){
-                        items[k].style.outline=''; }
-                    order=order-1;
-                    items[order].style.outline='2px solid red'; }}
-
-
-            function select_down(){
-                let items=get_items();
-                if(order<items.length-1){
-                    for(let k=0; k<items.length; k++){
-                        items[k].style.outline=''; }
-                    order=order+1;
-                    items[order].style.outline='2px solid red'; }}
-
-
-            function select_open(event){
-                let items=get_items();
-                for(let k=0; k<items.length; k++){
-                    if(items[k].style.outlineWidth=='2px'){
-                        let link=items[k].querySelector('a');
-                        if(link){
-                            if(!event.ctrlKey || !event.shiftKey){
-                                link.click(); }
-                            else if(event.ctrlKey && !event.shiftKey){
-                                link.dispatchEvent(ctrlClickEvent); }
-                            else if(!event.ctrlKey && event.shiftKey){
-                                link.dispatchEvent(shiftClickEvent); }}}}
-
-                //「Ctrl+Click」イベントを生成
-                let ctrlClickEvent=new MouseEvent('click', {
-                    bubbles: true,
-                    cancelable: true,
-                    ctrlKey: true });
-
-                //「Shift+Click」イベントを生成
-                let shiftClickEvent=new MouseEvent('click', {
-                    bubbles: true,
-                    cancelable: true,
-                    shiftKey: true });
-
-            } // select_open()
-
-
-
-            let s_input=document.querySelector('.PcSuggestForm_Input');
-            if(s_input){
-                s_input.onclick=function(){
-                    clear_select(); }}
-
-
-            function clear_select(){
-                let items=get_items();
-                for(let k=0; k<items.length; k++){
-                    items[k].style.outline=''; }}
-
-
-            function is_able(){
-                let s_input=document.querySelector('.PcSuggestForm_Input');
-                if(s_input && s_input==document.activeElement){
-                    return false; }
+                        now_s_pre='p='+ (now_page/1 -1); }
+                    if(now_s_pre){
+                        for(let k=0; k<q.length; k++){
+                            if(q[k].indexOf('p=')!=-1){
+                                q[k]=now_s_pre; }}
+                        pre_url=now_u +'?'+ q.join('&'); }}
                 else{
-                    return true; }}
+                    pre_url=now +'&p=1'; }}
+            else{
+                pre_url=now +'?p=1'; }
+
+        } // get_pre_url()
 
 
-            function to_able(){
-                let s_input=document.querySelector('.PcSuggestForm_Input');
-                if(s_input && s_input==document.activeElement){
-                    s_input.blur(); }}
+        function get_next_url(){
+            now=location.href;
+            now_u=now.split('?')[0];
+            now_s=now.split('?')[1];
+
+            if(now_s){
+                now_s=now_s.replace('&sbs=0', '');
+                q=now_s.split('&');
+                for(let k=0; k<q.length; k++){
+                    if(q[k].indexOf('p=')!=-1){
+                        now_s_q=q[k]; }}
+
+                let now_page;
+                if(now_s_q){
+                    now_page=now_s_q.substr(2);
+
+                    if(now_page/1==100){
+                        now_s_next='p=100'; }
+                    else{
+                        now_s_next='p='+ (now_page/1 +1); }
+                    if(now_s_next){
+                        for(let k=0; k<q.length; k++){
+                            if(q[k].indexOf('p=')!=-1){
+                                q[k]=now_s_next; }}
+                        next_url=now_u +'?'+ q.join('&'); }}
+                else{
+                    next_url=now +'&p=1'; }}
+            else{
+                next_url=now +'?p=1'; }
+
+        } // get_next_url()
 
 
-            function get_items(){
-                let PcBL=document.querySelectorAll('.PcBloggerListItem');
-                let PcAN=document.querySelectorAll('.PcAmebaNewsListItem');
-                let PcEL=document.querySelectorAll('.PcEntryListItem');
+
+        document.addEventListener("keydown", check_arrow);
+        function check_arrow(event){
+            if(event.keyCode==37){ //「⇦」
+                if(is_able()){
+                    event.preventDefault();
+                    go_pre(); }}
+            if(event.keyCode==39){ //「⇨」
+                if(is_able()){
+                    event.preventDefault();
+                    go_next(); }}
+            if(event.keyCode==38){ //「⇧」
+                if(is_able()){
+                    event.preventDefault();
+                    select_up(); }}
+            if(event.keyCode==40){ //「⇩」
+                event.preventDefault();
+                to_able();
+                select_down(); }
+
+            if(event.keyCode==13){ //「Enter」
+                if(is_able()){
+                    event.preventDefault();
+                    select_open(event); }}
+
+            if(event.keyCode==32){ //「Space」
+                if(is_able()){
+                    event.preventDefault();
+                    severe_search(); }}
+
+            if(event.keyCode==27){ //「ESC」
+                if(is_able()){
+                    clear_select(); }}}
+
+
+        function go_pre(){
+            if(go_check(0)){
+                get_pre_url();
+                if(pre_url){
+                    location.href=pre_url; }}}
+
+
+        function go_next(){
+            if(go_check(1)){
+                get_next_url();
+                if(next_url){
+                    location.href=next_url; }}}
+
+
+        function go_check(n){
+            if(n==0){
+                let edge=document.querySelector('.YtZu3q_more-link .s-triangle-left');
+                if(edge){
+                    return true; }
+                else{
+                    return false; }}
+            if(n==1){
+                let edge=document.querySelector('.YtZu3q_more-link .s-triangle-right');
+                if(edge){
+                    return true; }
+                else{
+                    return false; }}}
+
+
+        let order=-1;
+
+        function select_up(){
+            let items=get_items();
+            if(order>0){
+                for(let k=0; k<items.length; k++){
+                    items[k].style.outline=''; }
+                order=order-1;
+                items[order].style.outline='2px solid red'; }}
+
+
+        function select_down(){
+            let items=get_items();
+            if(order<items.length-1){
+                for(let k=0; k<items.length; k++){
+                    items[k].style.outline=''; }
+                order=order+1;
+                items[order].style.outline='2px solid red'; }}
+
+
+        function select_open(event){
+            let items=get_items();
+            for(let k=0; k<items.length; k++){
+                if(items[k].style.outlineWidth=='2px'){
+                    let link=items[k].querySelector('a');
+                    if(link){
+                        if(!event.ctrlKey || !event.shiftKey){
+                            link.click(); }
+                        else if(event.ctrlKey && !event.shiftKey){
+                            link.dispatchEvent(ctrlClickEvent); }
+                        else if(!event.ctrlKey && event.shiftKey){
+                            link.dispatchEvent(shiftClickEvent); }}}}
+
+            //「Ctrl+Click」イベントを生成
+            let ctrlClickEvent=new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                ctrlKey: true });
+
+            //「Shift+Click」イベントを生成
+            let shiftClickEvent=new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                shiftKey: true });
+
+        } // select_open()
+
+
+
+        let s_input=document.querySelector('.whCgtW_input');
+        if(s_input){
+            s_input.onclick=function(){
+                clear_select(); }}
+
+
+        function clear_select(){
+            let items=get_items();
+            for(let k=0; k<items.length; k++){
+                items[k].style.outline=''; }}
+
+
+        function is_able(){
+            let s_input=document.querySelector('.whCgtW_input');
+            if(s_input && s_input==document.activeElement){
+                return false; }
+            else{
+                return true; }}
+
+
+        function to_able(){
+            let s_input=document.querySelector('.whCgtW_input');
+            if(s_input && s_input==document.activeElement){
+                s_input.blur(); }}
+
+
+        function get_items(){
+            let PcBL=document.querySelectorAll('.MRkDtG_root');
+            let PcAN=document.querySelectorAll('.lDG5xW_root');
+            let PcEL=document.querySelectorAll('.jJf5Iq_root');
+
+            if(PcBL.length!=0){
+                return PcBL; }
+            else if(PcAN.length!=0){
+                return PcAN; }
+            else if(PcEL.length!=0){
+                return PcEL; }
+        } // get_items()
+
+
+
+        function severe_search(){
+            let ok=confirm("💢 このページの全記事の厳密な検索をします");
+            if(ok){
+                let items=get_page_items();
+                for(let k=0; k<items.length; k++){
+                    let link=items[k].querySelector('a');
+                    if(link){
+                        let url=link.getAttribute('href');
+                        window.open(url+'?sbs', '_blank'); }}}
+
+
+            function get_page_items(){
+                let PcBL=document.querySelectorAll('.MRkDtG_root');
+                let PcEL=document.querySelectorAll('.jJf5Iq_root');
 
                 if(PcBL.length!=0){
                     return PcBL; }
-                else if(PcAN.length!=0){
-                    return PcAN; }
                 else if(PcEL.length!=0){
                     return PcEL; }
-            } // get_items()
+            } // get_page_items()
+
+        } // severe_search()
 
 
 
-            function severe_search(){
-                let ok=confirm("💢 このページの全記事の厳密な検索をします");
-                if(ok){
-                    let items=get_page_items();
-                    for(let k=0; k<items.length; k++){
-                        let link=items[k].querySelector('a');
-                        if(link){
-                            let url=link.getAttribute('href');
-                            window.open(url+'?sbs', '_blank'); }}}
+        let help=
+            '<div id="astool_help">'+
+            '<div class="upper">'+
+            '⇦　⇨：リスト移動<br>'+
+            '⇩　⇧：記事の選択<br>'+
+            'Enter ：選択記事へ<br>'+
+            'Ctrl+Enter：別タブ<br>'+
+            'Ctrl+Tab：タブ移動<br>'+
+            'Space：顕密な検索<br>'+
+            '</div>'+
+            '<p class="lower">Search Tools　'+
+            '<span class="open_help">？</span></p>'+
+            '<style>'+
+            '#astool_help { position: fixed; top: 137px; left: calc(50% - 560px); '+
+            'font: normal 14px Meiryo; text-align: left; width: 138px; '+
+            'border: 1px solid #aaa; background: #fff; } '+
+            '.upper { padding: 4px 0 4px 5px; } '+
+            '.lower { padding: 2px 2px 0 10px; color: #fff; background: #bcbfc3; } '+
+            '.open_help { display: inline-block; height: 16px; padding: 1px 2px 1px 1px; '+
+            'vertical-align: -1px; font: bold 16px/18px Meiryo; color: #fff; '+
+            'border-radius: 30px; background: #666; cursor: pointer; }'+
+            '</style></div>';
 
+        if(!document.querySelector('#astool_help')){
+            document.body.insertAdjacentHTML('beforeend', help); }
 
-                function get_page_items(){
-                    let PcBL=document.querySelectorAll('.PcBloggerListItem');
-                    let PcEL=document.querySelectorAll('.PcEntryListItem');
+        open_help();
 
-                    if(PcBL.length!=0){
-                        return PcBL; }
-                    else if(PcEL.length!=0){
-                        return PcEL; }
-                } // get_page_items()
-
-            } // severe_search()
-
-
-            let pagination=document.querySelector('.PcResultPagination');
-            if(pagination){
-                let help=
-                    '<div id="astool_help">'+
-                    '<div class="upper">'+
-                    '⇦　⇨：リスト移動<br>'+
-                    '⇩　⇧：記事の選択<br>'+
-                    'Enter ：選択記事へ<br>'+
-                    'Ctrl+Enter：別タブ<br>'+
-                    'Ctrl+Tab：タブ移動<br>'+
-                    'Space：顕密な検索<br>'+
-                    '</div>'+
-                    '<p class="lower">Search Tools　'+
-                    '<span class="open_help">？</span></p>'+
-                    '<style>'+
-                    '#astool_help { position: absolute; top: -4px; left: -180px; '+
-                    'font: normal 14px Meiryo; text-align: left; width: 138px; '+
-                    'border: 1px solid #aaa; background: #fff; } '+
-                    '.upper { padding: 4px 0 4px 5px; } '+
-                    '.lower { padding: 2px 2px 0 10px; color: #fff; background: #bcbfc3; } '+
-                    '.open_help { display: inline-block; height: 16px; padding: 1px 2px 1px 1px; '+
-                    'vertical-align: -1px; font: bold 16px/18px Meiryo; color: #fff; '+
-                    'border-radius: 30px; background: #666; cursor: pointer; }'+
-                    '</style></div>';
-
-                if(!pagination.querySelector('#astool_help')){
-                    pagination.insertAdjacentHTML('afterbegin', help); }
-
-                open_help(); }
-
-        } // if('.PcResultPagination')
     } // page_select()
 
 } // if('search.ameba.jp')
